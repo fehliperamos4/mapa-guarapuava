@@ -185,8 +185,8 @@ function registryFields(description) {
 
 function registryNumber(value) {
   if (value == null || !String(value).trim() || /NAO INFORMADO/i.test(value)) return null;
-  const digits = String(value).trim().replace(/[^\d]/g, '');
-  return digits ? Number(digits) : null;
+  const numericPrefix = String(value).trim().match(/^\d+(?:\.\d{3})*/);
+  return numericPrefix ? Number(numericPrefix[0].replace(/\./g, '')) : null;
 }
 
 function registryValue(section, labels) {
@@ -329,7 +329,7 @@ function renderRegistryCard(coverage) {
     render();
     document.querySelector('.workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
-  actions.append(locate, make('span', 'registry-source', 'Dados registrados em 15/11/2026'));
+  actions.append(locate, make('span', 'registry-source', 'Exportação de 01/12/2026'));
   body.append(actions);
   card.append(body);
   return { card, microareas, discoveredAreaCount };
@@ -504,7 +504,7 @@ function render(fitMap = true) {
 
 async function start() {
   try {
-    const response = await fetch('mapa.json?v=20261115-5');
+    const response = await fetch('mapa.json?v=20261201-1');
     if (!response.ok) throw new Error('Falha ao carregar os dados');
     const data = await response.json();
     features = data.features || [];
