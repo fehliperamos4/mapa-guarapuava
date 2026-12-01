@@ -504,7 +504,7 @@ function render(fitMap = true) {
 
 async function start() {
   try {
-    const response = await fetch('mapa.json?v=20261201-1');
+    const response = await fetch('mapa.json?v=20261201-2');
     if (!response.ok) throw new Error('Falha ao carregar os dados');
     const data = await response.json();
     features = data.features || [];
