@@ -435,7 +435,7 @@ function renderInsights() {
     ['Maior total informado', byTotal[0]?.unit || 'Não informado', byTotal[0] ? `${fmt(byTotal[0].total)} cadastrados` : ''],
     ['Menor total informado', byTotal[byTotal.length - 1]?.unit || 'Não informado', byTotal[byTotal.length - 1] ? `${fmt(byTotal[byTotal.length - 1].total)} cadastrados` : ''],
     ['Mais microáreas', byMicroareas[0]?.unit || 'Não informado', byMicroareas[0] ? `${fmt(byMicroareas[0].microareas.length)} territórios únicos` : ''],
-    ['Maior microárea', highestArea?.name || 'Não informado', highestArea ? `${fmt(highestArea.population)} · ${highestArea.feature.properties.ubs.replace(/^UBS\s+/i, '')}` : '']
+    ['Maior microárea', highestArea ? (highestArea.number ? 'Microárea ' + highestArea.number.padStart(2, '0') : 'Microárea sem número') : 'Não informado', highestArea ? `${fmt(highestArea.population)} cadastrados · ${highestArea.feature.properties.ubs.replace(/^UBS\s+/i, '')}` : '']
   ];
   for (const [label, value, note] of insights) {
     const card = make('article', 'insights-highlight');
@@ -444,15 +444,46 @@ function renderInsights() {
   }
 
   const thresholds = [
-    ['Acima de 750', populations.filter(value => value > 750).length, 'microáreas'],
-    ['Acima de 800', populations.filter(value => value > 800).length, 'microáreas'],
-    ['Entre 400 e 750', populations.filter(value => value >= 400 && value <= 750).length, 'microáreas'],
-    ['Abaixo de 400', populations.filter(value => value < 400).length, 'microáreas']
+    ['Acima de 750', allMicroareas.filter(area => area.population > 750)],
+    ['Acima de 800', allMicroareas.filter(area => area.population > 800)],
+    ['Entre 400 e 750', allMicroareas.filter(area => area.population >= 400 && area.population <= 750)],
+    ['Abaixo de 400', allMicroareas.filter(area => area.population < 400)]
   ];
   insightsDistribution.replaceChildren();
-  for (const [label, value, note] of thresholds) {
-    const item = make('article', 'insights-threshold');
-    item.append(make('span', 'insights-threshold-label', label), make('strong', 'insights-threshold-value', fmt(value)), make('span', 'insights-threshold-note', value === 1 ? 'microárea' : note));
+  for (const [label, matchingAreas] of thresholds) {
+    const item = make('details', 'insights-threshold');
+    const summary = make('summary', 'insights-threshold-summary');
+    summary.append(make('span', 'insights-threshold-label', label));
+    summary.append(make('strong', 'insights-threshold-value', fmt(matchingAreas.length)));
+    summary.append(make('span', 'insights-threshold-note', matchingAreas.length === 1 ? 'microárea' : 'microáreas'));
+    item.append(summary);
+    const areaList = make('ul', 'insights-threshold-list');
+    const sortedAreas = [...matchingAreas].sort((a, b) => (b.population ?? -1) - (a.population ?? -1));
+    for (const area of sortedAreas) {
+      const listItem = make('li', 'insights-threshold-area');
+      const button = make('button', 'insights-area-link');
+      button.type = 'button';
+      const areaName = area.number ? 'Microárea ' + area.number.padStart(2, '0') : 'Microárea sem número';
+      const unitName = (area.feature.properties.ubs || '').replace(/^UBS\s+/i, '').trim();
+      const copy = make('span', 'insights-area-copy');
+      copy.append(make('strong', 'insights-area-name', areaName));
+      copy.append(make('span', 'insights-area-unit', unitName ? 'UBS ' + unitName + ' · ' + fmt(area.population) + ' cadastrados' : fmt(area.population) + ' cadastrados'));
+      button.append(copy, make('span', 'insights-area-action', 'Ver no mapa'));
+      button.setAttribute('aria-label', 'Mostrar ' + areaName + (unitName ? ', UBS ' + unitName : '') + ', ' + fmt(area.population) + ' cadastrados no mapa');
+      button.addEventListener('click', () => {
+        const unit = area.feature.properties.ubs || '';
+        const index = features.indexOf(area.feature);
+        if (!unit || index < 0) return;
+        select.value = unit;
+        view = 'microareas';
+        render(false);
+        choose(index, true);
+        document.querySelector('.workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      listItem.append(button);
+      areaList.append(listItem);
+    }
+    item.append(areaList);
     insightsDistribution.append(item);
   }
 }
