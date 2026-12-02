@@ -20,6 +20,10 @@ const addressResults = document.getElementById('address-results');
 const registryGrid = document.getElementById('registry-grid');
 const registryKpis = document.getElementById('registry-kpis');
 const registryCount = document.getElementById('registry-count');
+const insightsKpis = document.getElementById('insights-kpis');
+const insightsRanking = document.getElementById('insights-ranking');
+const insightsHighlights = document.getElementById('insights-highlights');
+const insightsDistribution = document.getElementById('insights-distribution');
 let features = [];
 let map;
 let mapLayers;
@@ -358,6 +362,100 @@ function renderRegistry() {
   if (registryCount) registryCount.textContent = `${coverages.length} territórios · ${totalMicroareas} microáreas únicas`;
 }
 
+function analyticsUnit(coverage) {
+  const unit = coverage.properties.ubs || coverage.properties.name || 'Unidade sem nome';
+  const sections = registryFields(coverage.properties.description);
+  const total = registryNumber(registryValue(sections.total, ['CADASTRADOS', 'USUARIOS']));
+  const records = features.filter(feature => feature.properties.ubs === unit && feature.properties.tipo === 'microarea');
+  const microareas = logicalFeatureGroups(records);
+  const uncovered = features.filter(feature => feature.properties.ubs === unit && feature.properties.tipo === 'area_descoberta');
+  const uncoveredAreas = logicalFeatureGroups(uncovered, true);
+  const declaredDiscovered = registryNumber(registryValue(sections.uncovered, ['AREAS']));
+  const discoveredCount = unit === 'UBS BONSUCESSO' ? 1 : (declaredDiscovered ?? uncoveredAreas.length);
+  const populations = microareas.map(area => area.population).filter(value => value != null);
+  return {
+    unit, total, microareas, discoveredCount,
+    average: populations.length ? Math.round(populations.reduce((sum, value) => sum + value, 0) / populations.length) : null
+  };
+}
+
+function renderInsights() {
+  if (!insightsKpis || !insightsRanking || !insightsHighlights || !insightsDistribution) return;
+  const coverages = features.filter(feature => feature.properties.tipo === 'abrangencia');
+  const units = coverages.map(analyticsUnit);
+  const totals = units.map(unit => unit.total).filter(value => value != null);
+  const totalDeclared = totals.reduce((sum, value) => sum + value, 0);
+  const allMicroareas = logicalFeatureGroups(features.filter(feature => feature.properties.tipo === 'microarea'));
+  const populations = allMicroareas.map(area => area.population).filter(value => value != null);
+  const discoveredCount = units.reduce((sum, unit) => sum + unit.discoveredCount, 0);
+  const ranked = [...units].sort((a, b) => (b.total ?? -1) - (a.total ?? -1));
+  const maxTotal = Math.max(...ranked.map(unit => unit.total ?? 0), 1);
+  const fmt = formatRegistryNumber;
+
+  insightsKpis.replaceChildren();
+  const kpis = [
+    ['Unidades', fmt(units.length), 'com área de abrangência'],
+    ['Totais declarados', fmt(totalDeclared), 'soma dos registros por UBS'],
+    ['Microáreas únicas', fmt(allMicroareas.length), 'desenhos divididos agrupados'],
+    ['Áreas descobertas', fmt(discoveredCount), 'conforme os registros do mapa']
+  ];
+  for (const [label, value, note] of kpis) {
+    const card = make('article', 'insights-kpi');
+    card.append(make('span', 'insights-kpi-label', label), make('strong', 'insights-kpi-value', value), make('span', 'insights-kpi-note', note));
+    insightsKpis.append(card);
+  }
+
+  insightsRanking.replaceChildren();
+  for (const [index, unit] of ranked.entries()) {
+    const row = make('button', 'insights-rank-row');
+    row.type = 'button';
+    row.setAttribute('aria-label', `${unit.unit}: ${fmt(unit.total)} cadastrados; ${fmt(unit.microareas.length)} microáreas. Selecionar no mapa.`);
+    const heading = make('span', 'insights-rank-heading');
+    heading.append(make('span', 'insights-rank-number', String(index + 1)), make('span', 'insights-rank-unit', unit.unit));
+    const stats = make('span', 'insights-rank-stats', `${fmt(unit.total)} cadastrados · ${fmt(unit.microareas.length)} microáreas`);
+    const track = make('span', 'insights-bar-track');
+    const bar = make('span', index === 0 ? 'insights-bar is-leader' : 'insights-bar');
+    bar.style.width = `${Math.max(unit.total ? 2 : 0, (unit.total || 0) / maxTotal * 100)}%`;
+    track.append(bar);
+    row.append(heading, stats, track);
+    row.addEventListener('click', () => {
+      select.value = unit.unit;
+      view = 'microareas';
+      render();
+      document.querySelector('.workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    insightsRanking.append(row);
+  }
+
+  insightsHighlights.replaceChildren();
+  const byTotal = units.filter(unit => unit.total != null).sort((a, b) => b.total - a.total);
+  const byMicroareas = [...units].sort((a, b) => b.microareas.length - a.microareas.length);
+  const highestArea = [...allMicroareas].filter(area => area.population != null).sort((a, b) => b.population - a.population)[0];
+  const insights = [
+    ['Maior total informado', byTotal[0]?.unit || 'Não informado', byTotal[0] ? `${fmt(byTotal[0].total)} cadastrados` : ''],
+    ['Menor total informado', byTotal[byTotal.length - 1]?.unit || 'Não informado', byTotal[byTotal.length - 1] ? `${fmt(byTotal[byTotal.length - 1].total)} cadastrados` : ''],
+    ['Mais microáreas', byMicroareas[0]?.unit || 'Não informado', byMicroareas[0] ? `${fmt(byMicroareas[0].microareas.length)} territórios únicos` : ''],
+    ['Maior microárea', highestArea?.name || 'Não informado', highestArea ? `${fmt(highestArea.population)} · ${highestArea.feature.properties.ubs.replace(/^UBS\s+/i, '')}` : '']
+  ];
+  for (const [label, value, note] of insights) {
+    const card = make('article', 'insights-highlight');
+    card.append(make('span', 'insights-highlight-label', label), make('strong', 'insights-highlight-value', value), make('span', 'insights-highlight-note', note));
+    insightsHighlights.append(card);
+  }
+
+  const thresholds = [
+    ['Acima de 750', populations.filter(value => value > 750).length, 'microáreas'],
+    ['Acima de 800', populations.filter(value => value > 800).length, 'microáreas'],
+    ['Entre 400 e 750', populations.filter(value => value >= 400 && value <= 750).length, 'microáreas'],
+    ['Abaixo de 400', populations.filter(value => value < 400).length, 'microáreas']
+  ];
+  insightsDistribution.replaceChildren();
+  for (const [label, value, note] of thresholds) {
+    const item = make('article', 'insights-threshold');
+    item.append(make('span', 'insights-threshold-label', label), make('strong', 'insights-threshold-value', fmt(value)), make('span', 'insights-threshold-note', value === 1 ? 'microárea' : note));
+    insightsDistribution.append(item);
+  }
+}
 function showDetail(feature) {
   const p = feature.properties;
   detailTitle.textContent = 'Detalhes da área';
@@ -510,6 +608,7 @@ async function start() {
     features = data.features || [];
     normalizeRegistryFeatureTypes();
     renderRegistry();
+    renderInsights();
     const units = [...new Set(features.map(f => f.properties.ubs).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     for (const unit of units) { const option = make('option', '', unit); option.value = unit; select.append(option); }
     if (typeof L !== 'undefined') {
@@ -537,3 +636,4 @@ async function start() {
   }
 }
 start();
+

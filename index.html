@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=20261202-2">
+  <link rel="stylesheet" href="styles.css?v=20261202-5">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script defer src="app.js?v=20261201-2"></script>
+  <script defer src="app.js?v=20261202-5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +21,16 @@
   </header>
   <main class="page">
     <section class="intro"><div><p class="eyebrow">TERRITORIALIZAÇÃO DA SAÚDE</p><h1>Explore as <em>microáreas.</em></h1><p class="subtitle">Territórios e áreas de abrangência das unidades de saúde de Guarapuava.</p></div><div class="intro-mark" aria-hidden="true"><svg viewBox="0 0 170 100" fill="none"><path d="M-20 66C22 5 51 121 94 60S145 16 192 40M-20 78C22 17 51 133 94 72S145 28 192 52M-20 90C22 29 51 145 94 84S145 40 192 64M-20 54C22 -7 51 109 94 48S145 4 192 28" stroke="currentColor" stroke-width="1"/></svg></div></section>
+    <section class="insights-section" aria-labelledby="insights-title">
+      <div class="insights-heading"><div><p class="eyebrow">LEITURA DOS DADOS</p><h2 id="insights-title">Panorama das UBS</h2><p>Comparação por total de cadastrados informado na abrangência.</p></div><span class="insights-asof">Exportação de 01/12/2026</span></div>
+      <div id="insights-kpis" class="insights-kpis" aria-label="Indicadores gerais"></div>
+      <div class="insights-layout">
+        <section class="insights-panel" aria-labelledby="insights-ranking-title"><div class="insights-panel-heading"><div><h3 id="insights-ranking-title">Unidades por total informado</h3><p>Selecione uma UBS para abrir seus dados no mapa.</p></div><span>CADASTRADOS</span></div><div id="insights-ranking" class="insights-ranking"></div></section>
+        <aside id="insights-highlights" class="insights-highlights" aria-label="Destaques da análise"></aside>
+      </div>
+      <section class="insights-distribution" aria-labelledby="insights-distribution-title"><div><h3 id="insights-distribution-title">Microáreas por faixa de cadastrados</h3><p>Microáreas únicas agrupadas por ACS. Acima de 800 está dentro do grupo acima de 750.</p></div><div id="insights-distribution" class="insights-thresholds"></div></section>
+      <p class="insights-note">Os números reproduzem os campos disponíveis na exportação. Totais, microáreas cobertas e áreas descobertas podem apresentar divergências na origem; o painel as mantém sem recalcular os dados declarados. A referência de 750 pessoas por ACS depende do contexto previsto na PNAB.</p>
+    </section>
     <section class="workspace" aria-label="Explorador do mapa">
       <aside class="sidebar">
         <div class="sidebar-top"><span class="section-kicker">EXPLORE O TERRITÓRIO</span><h2>Áreas no mapa</h2><p>Escolha uma UBS acima do mapa para filtrar as áreas.</p>
@@ -45,3 +55,5 @@
   <footer><span><strong>TERRITÓRIOS E ÁREAS DE ABRANGÊNCIA</strong> &nbsp;·&nbsp; Unidades de Saúde de Guarapuava</span></footer>
 </body>
 </html>
+
+
